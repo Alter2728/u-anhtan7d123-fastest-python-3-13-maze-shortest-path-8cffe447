@@ -277,9 +277,10 @@ def solve_maze(block):
     if cells < 2000:
         return cell_bfs(block, width, start, exit_)
     density = walls / cells
-    aspect = max(rows, cols) / max(1, min(rows, cols))
     try_bucket = density < 0.40
-    if try_bucket and aspect > 3.5 and density > 0.12:
+    # Aspect is only consulted for the elongated-maze bucket guard, so
+    # skip the division on dense mazes that never try bucket A*.
+    if try_bucket and density > 0.12 and max(rows, cols) > 3.5 * min(rows, cols):
         # Elongated random-wall mazes make bucket A* sweep a huge band;
         # isolated-pillar mazes (no adjacent walls) are exempt, the
         # depth-first bucket walk goes straight through them.
@@ -317,8 +318,10 @@ def main():
         data = fh.read()
     answers = []
     if data.strip():
+        append = answers.append
+        solve = solve_maze
         for block in data.rstrip(b"\n").split(b"\n\n"):
-            answers.append(str(solve_maze(block)))
+            append(str(solve(block)))
     out_name = name[:-3] + ".out" if name.endswith(".in") else name + ".out"
     with open(os.path.join(out_dir, out_name), "w") as fh:
         fh.write("\n".join(answers))
